@@ -189,6 +189,7 @@
         <div class="tools">
           <input type="search" id="t-search" placeholder="Buscar por e-mail…" />
           <select id="t-filter"><option value="">Todos os pontos de parada</option></select>
+          <button type="button" class="btn" id="btn-refresh-t">Atualizar lista</button>
         </div>
         <div id="t-list"></div>
       </section>
@@ -248,8 +249,8 @@
   async function adminSignOut() { await getSupabaseClient().auth.signOut(); window.location.href = '/admin-login.html'; }
 
   async function load() {
-    var btn = document.getElementById('btn-refresh');
-    btn.disabled = true;
+    var btns = [document.getElementById('btn-refresh'), document.getElementById('btn-refresh-t')];
+    btns.forEach(function (b) { b.disabled = true; });
     try {
       var res = await fetch('/api/admin', { headers: { 'Authorization': 'Bearer ' + session.access_token }, cache: 'no-store' });
       if (res.status === 401) { window.location.href = '/admin-login.html'; return; }
@@ -267,7 +268,7 @@
       gate('<h2>Não foi possível carregar</h2><span>' + esc(err.message) + '</span><button type="button" class="btn" id="gate-retry">Tentar de novo</button>', false);
       document.getElementById('gate-retry').addEventListener('click', function () { gate('Carregando…', true); load(); });
     } finally {
-      btn.disabled = false;
+      btns.forEach(function (b) { b.disabled = false; });
     }
   }
 
@@ -450,6 +451,7 @@
     if (b.dataset.view === 'apis' && !providersLoaded) loadProviders();
   });
   document.getElementById('btn-refresh').addEventListener('click', load);
+  document.getElementById('btn-refresh-t').addEventListener('click', load);
   document.getElementById('u-search').addEventListener('input', renderUsers);
   document.getElementById('u-filter').addEventListener('change', renderUsers);
   document.getElementById('btn-export').addEventListener('click', exportLeads);
