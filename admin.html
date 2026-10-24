@@ -164,6 +164,15 @@
             <option value="google">Entraram pelo Google</option>
             <option value="email">Cadastro por formulário</option>
           </select>
+          <select id="u-sub">
+            <option value="">Todas as assinaturas</option>
+            <option value="ativa">Com assinatura ativa</option>
+            <option value="inativa">Assinatura cancelada/inativa</option>
+            <option value="nenhuma">Sem assinatura</option>
+            <option value="inicial">Plano Inicial (ativo)</option>
+            <option value="diario">Plano Diário (ativo)</option>
+            <option value="pro">Plano Pro (ativo)</option>
+          </select>
           <button type="button" class="btn ghost" id="btn-export">Baixar leads (CSV)</button>
         </div>
         <div class="table-card"><table>
@@ -336,7 +345,13 @@
   function filteredUsers() {
     var q = document.getElementById('u-search').value.trim().toLowerCase();
     var f = document.getElementById('u-filter').value;
+    var sf = document.getElementById('u-sub').value;
     return data.users.filter(function (u) {
+      var sub = u.subscription;
+      if (sf === 'ativa' && !(sub && sub.active)) return false;
+      if (sf === 'inativa' && !(sub && !sub.active)) return false;
+      if (sf === 'nenhuma' && sub) return false;
+      if ((sf === 'inicial' || sf === 'diario' || sf === 'pro') && !(sub && sub.active && sub.planId === sf)) return false;
       if (q && (u.email || '').toLowerCase().indexOf(q) === -1 && (u.name || '').toLowerCase().indexOf(q) === -1) return false;
       if (f === 'com') return !!u.whatsapp;
       if (f === 'sem') return !u.whatsapp;
@@ -454,6 +469,7 @@
   document.getElementById('btn-refresh-t').addEventListener('click', load);
   document.getElementById('u-search').addEventListener('input', renderUsers);
   document.getElementById('u-filter').addEventListener('change', renderUsers);
+  document.getElementById('u-sub').addEventListener('change', renderUsers);
   document.getElementById('btn-export').addEventListener('click', exportLeads);
   document.getElementById('btn-apis-refresh').addEventListener('click', loadProviders);
   document.getElementById('t-search').addEventListener('input', renderTracking);
