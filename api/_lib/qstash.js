@@ -14,16 +14,16 @@ function getQstashClient() {
 // retry automático se a etapa de destino falhar/der timeout) — é o que
 // mantém a cadeia roteiro -> imagens -> narração -> legendas -> render
 // rodando de forma confiável a partir de functions serverless de vida curta.
-async function publishNextStep(pathFromRoot, payload) {
+async function publishNextStep(pathFromRoot, payload, options) {
   const origin = process.env.BASE_URL;
   if (!origin) {
     throw new Error('BASE_URL precisa estar configurado (ex.: https://www.fluxreel.app) para o QStash saber pra onde entregar.');
   }
   const client = getQstashClient();
-  await client.publishJSON({
+  await client.publishJSON(Object.assign({
     url: origin + pathFromRoot,
     body: payload,
-  });
+  }, options || {}));
 }
 
 // Verifica que a requisição recebida realmente veio do QStash (não de

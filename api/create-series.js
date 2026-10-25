@@ -42,7 +42,7 @@ module.exports = async (req, res) => {
         caption_font: body.captionFont || 'montserrat',
         glitch: !!body.glitch,
         hook: !!body.hook,
-        duration_bucket: body.duration,
+        duration_bucket: ['15-30', '30-40', '40-60'].indexOf(body.duration) !== -1 ? body.duration : '30-40',
       })
       .select('id')
       .single();

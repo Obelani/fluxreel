@@ -44,7 +44,7 @@ async function generateImage(prompt, seed) {
 
 // Gera as imagens em lotes de até `concurrency` por vez, em vez de disparar
 // tudo de uma vez — a conta do fal.ai tem limite de 10 requisições
-// simultâneas, e um vídeo de 60-90s já tem até 11 cenas sozinho.
+// simultâneas, e um vídeo de 40-60s já tem 9 cenas sozinho.
 async function generateImagesLimited(prompts, seed, concurrency) {
   const results = new Array(prompts.length);
   let nextIndex = 0;

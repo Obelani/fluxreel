@@ -7,6 +7,7 @@ const path = require('path');
 const os = require('os');
 const { execFile } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
+const { buildSlideshowList } = require('../_lib/slideshow');
 
 module.exports.config = { api: { bodyParser: false } };
 
@@ -151,7 +152,6 @@ function buildAssSubtitles(rawWords, style, videoWidth, videoHeight) {
 }
 
 const TRANSITION_DURATION = 0.5;
-const TRANSITIONS = ['fade', 'dissolve', 'slideleft', 'slideright'];
 
 // Narração sozinha, ou narração + música de fundo (música em loop, volume
 // baixo, cortada na duração da narração) misturadas num único trilho.
@@ -169,11 +169,9 @@ async function buildAudio(workDir, narrationPath, musicPath) {
   return outPath;
 }
 
-// Slideshow de imagens (com transição `xfade` entre elas — fade/dissolve/
-// slide alternados) + legenda queimada (.ass) + áudio, tudo num único passe
-// de ffmpeg. Antes eram 2 passes (visuals.mp4 renderizado e depois
-// re-decodificado só pra queimar a legenda em cima) — juntar em um só corta
-// uma codificação inteira e acelera bastante essa etapa.
+// Slideshow de imagens (com transição entre elas — fade/dissolve/slide
+// alternados, montadas em pedaços por api/_lib/slideshow.js) + legenda
+// queimada (.ass) + áudio, num único encode final.
 const END_FADE_DURATION = 0.6;
 
 async function buildFinalVideo(workDir, imagePaths, sceneDurations, audioPath, assPath, fontsDir, width, height, totalDuration) {
@@ -195,33 +193,19 @@ async function buildFinalVideo(workDir, imagePaths, sceneDurations, audioPath, a
     args.push('-filter_complex', '[0:v]' + scaleFilter + ',' + assFilter + ',' + videoFadeFilter + '[vout]');
     args.push('-map', '[vout]', '-map', '1:a');
   } else {
-    const T = TRANSITION_DURATION;
-    // Cada xfade sobrepõe T segundos de um clipe no outro, então o total
-    // encolhe (n-1)*T se não compensarmos — infla a duração de cada cena
-    // (exceto a última) em T pra o resultado final bater com a narração.
-    const durations = sceneDurations.map(function (d, i) { return i < n - 1 ? d + T : d; });
-    imagePaths.forEach(function (p, i) { args.push('-loop', '1', '-t', durations[i].toFixed(3), '-i', p); });
-    args.push('-i', audioPath);
-
-    const filterParts = imagePaths.map(function (p, i) { return '[' + i + ':v]' + scaleFilter + '[v' + i + ']'; });
-    let cum = durations[0];
-    let lastLabel = 'v0';
-    for (let i = 1; i < n; i++) {
-      const offset = cum - T;
-      const outLabel = i === n - 1 ? 'vpre' : 'vx' + i;
-      const transition = TRANSITIONS[(i - 1) % TRANSITIONS.length];
-      filterParts.push('[' + lastLabel + '][v' + i + ']xfade=transition=' + transition + ':duration=' + T + ':offset=' + offset.toFixed(3) + '[' + outLabel + ']');
-      cum = cum + durations[i] - T;
-      lastLabel = outLabel;
-    }
-    filterParts.push('[vpre]' + assFilter + ',' + videoFadeFilter + '[vout]');
-
-    args.push('-filter_complex', filterParts.join(';'), '-map', '[vout]', '-map', String(n) + ':a');
+    // Vários pedaços curtos + concat (ver api/_lib/slideshow.js) em vez de uma
+    // cadeia única de xfade, que estourava memória/tempo da function.
+    const listPath = await buildSlideshowList(workDir, imagePaths, sceneDurations, width, height, runFfmpeg, TRANSITION_DURATION);
+    args.push('-f', 'concat', '-safe', '0', '-i', listPath, '-i', audioPath);
+    args.push('-filter_complex', '[0:v]' + assFilter + ',' + videoFadeFilter + '[vout]', '-map', '[vout]', '-map', '1:a');
   }
 
   args.push(
     '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
-    '-c:a', 'aac', '-b:a', '192k', '-af', audioFadeFilter, '-shortest', '-threads', '0',
+    // Corta na duração da narração com -t em vez de -shortest: o -shortest
+    // fazia o ffmpeg acumular frames de vídeo esperando o áudio e estourava a
+    // memória da function (~1,2 GB só com isso).
+    '-c:a', 'aac', '-b:a', '192k', '-af', audioFadeFilter, '-t', totalDuration.toFixed(3), '-threads', '0',
     outPath
   );
   await runFfmpeg(args);
@@ -259,6 +243,14 @@ module.exports = async (req, res) => {
       .eq('id', videoId)
       .single();
     if (videoError) throw videoError;
+
+    // Já foi dado como falho (ex.: pela varredura de vídeos travados) ou já
+    // ficou pronto: uma reentrega do QStash não deve renderizar de novo.
+    if (video.status !== 'rendering') {
+      console.warn('[pipeline/render] Vídeo', videoId, 'está em "' + video.status + '" — ignorando reentrega.');
+      res.status(200).json({ ok: true, skipped: true });
+      return;
+    }
 
     const words = video.captions_json && video.captions_json.words;
     if (!words || !words.length) throw new Error('captions_json sem palavras');
@@ -316,7 +308,8 @@ module.exports = async (req, res) => {
     await supabase
       .from('videos')
       .update({ video_url: publicUrlData.publicUrl, status: 'ready', updated_at: new Date().toISOString() })
-      .eq('id', videoId);
+      .eq('id', videoId)
+      .eq('status', 'rendering');
 
     console.log('[pipeline/render] Vídeo', videoId, 'renderizado e publicado com sucesso.');
     res.status(200).json({ ok: true });

@@ -170,7 +170,10 @@ module.exports = async (req, res) => {
       })
       .eq('id', videoId);
 
-    await publishNextStep('/api/pipeline/render', { video_id: videoId });
+    // Render é a etapa mais longa: se a function estourar o tempo, reentregar
+    // só repete o mesmo esforço — a varredura de travados (api/sweep-stuck.js)
+    // cuida de dar o vídeo como falho e devolver o crédito.
+    await publishNextStep('/api/pipeline/render', { video_id: videoId }, { retries: 0 });
 
     res.status(200).json({ ok: true });
   } catch (err) {

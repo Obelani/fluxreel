@@ -159,7 +159,7 @@ module.exports = async (req, res) => {
         model: 'claude-sonnet-5',
         // Subiu de 2048: o schema agora inclui a ficha de personagens +
         // descrição de universo, então o JSON de saída ficou bem maior,
-        // principalmente em vídeos de 60-90s (11 cenas).
+        // principalmente em vídeos de 40-60s (9 cenas).
         max_tokens: 4096,
         tools: [scriptTool],
         tool_choice: { type: 'tool', name: 'roteiro_video' },
