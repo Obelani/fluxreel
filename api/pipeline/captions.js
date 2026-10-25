@@ -11,7 +11,7 @@ module.exports.config = { api: { bodyParser: false } };
 const STORAGE_BUCKET = 'media';
 
 // Tolerância acima do topo da faixa antes de considerar "estourou de
-// verdade" — a faixa já tem uma margem (ex.: "30-40s"), não faz sentido
+// verdade" — a faixa já tem uma margem (ex.: "30-50s"), não faz sentido
 // regenerar por causa de 1-2s a mais do topo.
 const DURATION_TOLERANCE = 1.15;
 
@@ -133,7 +133,7 @@ module.exports = async (req, res) => {
     let words = transcription.words || [];
     if (!words.length) throw new Error('Groq não retornou timestamps por palavra');
 
-    const targetSeconds = DURATION_BUCKET_SECONDS[video.series.duration_bucket] || 40;
+    const targetSeconds = DURATION_BUCKET_SECONDS[video.series.duration_bucket] || 50;
     const actualSeconds = words[words.length - 1].end;
 
     if (actualSeconds > targetSeconds * DURATION_TOLERANCE) {

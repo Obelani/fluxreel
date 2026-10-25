@@ -2,12 +2,12 @@
 // no wizard (create-series.html) traduzidos pro que cada API externa espera.
 
 // Duração escolhida no wizard -> número de cenas do roteiro. Baseado na
-// tabela de custo do ViralIA (15-30s=5, 30-40s=7, 40-60s=9). A faixa de
-// 60-90s foi removida do app (render pesado demais pra function da Vercel).
+// tabela de custo do ViralIA (15-30s=5; 30-50s=8, entre as antigas 30-40s=7 e
+// 40-60s=9). As faixas 30-40, 40-60 e 60-90 foram removidas do app (vídeos
+// longos pesavam demais no render da function da Vercel).
 const SCENE_COUNT_BY_DURATION = {
   '15-30': 5,
-  '30-40': 7,
-  '40-60': 9,
+  '30-50': 8,
 };
 
 // Faixa de duração -> orçamento de palavras narradas (somando todas as
@@ -21,8 +21,7 @@ const SCENE_COUNT_BY_DURATION = {
 // ~2.3-2.6 palavras/segundo assumia.
 const WORD_BUDGET_BY_DURATION = {
   '15-30': [25, 50],
-  '30-40': [50, 70],
-  '40-60': [65, 105],
+  '30-50': [60, 88],
 };
 
 // Faixa de duração -> limite máximo real em segundos (o topo da faixa).
@@ -32,8 +31,7 @@ const WORD_BUDGET_BY_DURATION = {
 // prévia; esse aqui é a checagem contra o fato consumado.
 const DURATION_BUCKET_SECONDS = {
   '15-30': 30,
-  '30-40': 40,
-  '40-60': 60,
+  '30-50': 50,
 };
 
 // Nome da voz escolhida no wizard -> voice_id da ElevenLabs.

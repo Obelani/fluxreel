@@ -38,8 +38,8 @@ module.exports = async (req, res) => {
     await supabase.from('videos').update({ status: 'script', updated_at: new Date().toISOString() }).eq('id', videoId);
 
     const series = video.series;
-    const sceneCount = SCENE_COUNT_BY_DURATION[series.duration_bucket] || 7;
-    const wordBudget = WORD_BUDGET_BY_DURATION[series.duration_bucket] || [70, 100];
+    const sceneCount = SCENE_COUNT_BY_DURATION[series.duration_bucket] || 8;
+    const wordBudget = WORD_BUDGET_BY_DURATION[series.duration_bucket] || [60, 88];
 
     // Outros vídeos já gerados nessa série — evita que o Claude converja
     // sempre pros mesmos temas "óbvios" do nicho quando o prompt é quase
@@ -159,7 +159,7 @@ module.exports = async (req, res) => {
         model: 'claude-sonnet-5',
         // Subiu de 2048: o schema agora inclui a ficha de personagens +
         // descrição de universo, então o JSON de saída ficou bem maior,
-        // principalmente em vídeos de 40-60s (9 cenas).
+        // principalmente em vídeos de 30-50s (8 cenas).
         max_tokens: 4096,
         tools: [scriptTool],
         tool_choice: { type: 'tool', name: 'roteiro_video' },
