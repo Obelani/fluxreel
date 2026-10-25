@@ -1,5 +1,6 @@
 const { getAuthenticatedUser } = require('./_lib/auth');
 const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
+const { handleUserAction } = require('./_lib/adminUserActions');
 
 // Único e-mail que enxerga o painel admin. A checagem é SEMPRE aqui no
 // servidor, em cima do token de sessão do Supabase (nunca confiar no front).
@@ -116,7 +117,7 @@ async function getProviders() {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method !== 'GET') {
+  if (req.method !== 'GET' && req.method !== 'POST') {
     res.status(405).json({ error: 'Método não permitido' });
     return;
   }
@@ -130,6 +131,13 @@ module.exports = async (req, res) => {
     if (!user.email || user.email.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
       console.warn('[admin] Acesso negado para', user.email);
       res.status(403).json({ error: 'Acesso restrito' });
+      return;
+    }
+
+    // Edição de cadastro (aba Usuários): ajustar saldo, trocar e-mail, mudar
+    // assinatura e excluir. Só passa daqui quem é o admin (checado acima).
+    if (req.method === 'POST') {
+      await handleUserAction(req, res, user, ADMIN_EMAIL);
       return;
     }
 

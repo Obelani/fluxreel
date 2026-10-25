@@ -59,6 +59,28 @@
   th { text-align: left; font-size: 10.5px; letter-spacing: 0.08em; color: var(--faint); font-weight: 600; text-transform: uppercase; padding: 14px 16px; white-space: nowrap; }
   td { padding: 13px 16px; border-top: 1px solid var(--line); white-space: nowrap; }
   td.dim { color: var(--faint); font-size: 12.5px; }
+
+  /* Edição de cadastro (modal) */
+  .btn.small { padding: 5px 12px; font-size: 12px; }
+  .btn.danger { background: #d92d20; }
+  .btn.ghost.danger-ghost { color: #d92d20; border-color: #f3c6c2; }
+  .modal-back { position: fixed; inset: 0; background: rgba(11,31,85,0.45); z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; }
+  .modal-back[hidden] { display: none; }
+  .modal { background: var(--card); border-radius: 16px; width: 100%; max-width: 520px; padding: 22px 22px 26px; box-shadow: 0 24px 60px -20px rgba(11,31,85,0.5); }
+  .modal h2 { margin: 0 0 2px; font-size: 18px; color: var(--ink); }
+  .modal .who { color: var(--muted); font-size: 13px; margin-bottom: 4px; word-break: break-all; }
+  .modal .sec { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+  .modal .sec h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .modal .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .modal input, .modal select { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 11px; font-size: 14px; color: var(--ink); font-family: inherit; min-width: 0; }
+  .modal input[type=number] { width: 110px; }
+  .modal input.grow { flex: 1 1 180px; }
+  .modal .hint { font-size: 12px; color: var(--faint); margin: 6px 0 0; }
+  .modal .msg { margin-top: 14px; font-size: 13px; border-radius: 10px; padding: 9px 12px; display: none; }
+  .modal .msg.ok { display: block; background: #e3f8ec; color: #15803d; }
+  .modal .msg.err { display: block; background: #fde8e6; color: #b42318; }
+  .modal .close { float: right; background: none; border: none; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; }
+  .modal .danger-zone { border-color: #f3c6c2; }
   .pill { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: #eef1f8; color: var(--muted); }
   .pill.ok { background: #e3f8ec; color: #15803d; }
   .pill.warn { background: #fff4dc; color: #a16207; }
@@ -176,7 +198,7 @@
           <button type="button" class="btn ghost" id="btn-export">Baixar leads (CSV)</button>
         </div>
         <div class="table-card"><table>
-          <thead><tr><th>E-mail</th><th>Login</th><th>WhatsApp</th><th>Saldo</th><th>Assinatura</th><th>Séries</th><th>Vídeos</th><th>Origem</th><th>Desde</th><th>Último acesso</th></tr></thead>
+          <thead><tr><th>E-mail</th><th>Login</th><th>WhatsApp</th><th>Saldo</th><th>Assinatura</th><th>Séries</th><th>Vídeos</th><th>Origem</th><th>Desde</th><th>Último acesso</th><th></th></tr></thead>
           <tbody id="u-body"></tbody>
         </table></div>
       </section>
@@ -205,6 +227,69 @@
 
     </div>
   </main>
+</div>
+
+
+<div class="modal-back" id="edit-back" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <button type="button" class="close" id="edit-close" aria-label="Fechar">&times;</button>
+    <h2 id="edit-title">Editar cadastro</h2>
+    <div class="who" id="edit-who"></div>
+
+    <div class="sec">
+      <h3>Créditos — saldo atual: <span id="edit-credits">0</span></h3>
+      <div class="row">
+        <input type="number" id="edit-amount" min="1" max="10000" step="1" placeholder="Qtd." />
+        <input type="text" id="edit-note" class="grow" maxlength="120" placeholder="Motivo (opcional)" />
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn small" id="edit-add">Adicionar créditos</button>
+        <button type="button" class="btn ghost small" id="edit-remove">Remover créditos</button>
+      </div>
+      <p class="hint">Fica registrado no histórico de créditos. O saldo nunca fica abaixo de 0.</p>
+    </div>
+
+    <div class="sec">
+      <h3>E-mail de acesso</h3>
+      <div class="row">
+        <input type="email" id="edit-email" class="grow" autocomplete="off" />
+        <button type="button" class="btn small" id="edit-email-save">Salvar e-mail</button>
+      </div>
+      <p class="hint">O novo e-mail já vale como confirmado. Quem entra pelo Google continua entrando pelo e-mail antigo do Google.</p>
+    </div>
+
+    <div class="sec">
+      <h3>Assinatura</h3>
+      <div class="row">
+        <select id="edit-plan">
+          <option value="inicial">Plano Inicial</option>
+          <option value="diario">Plano Diário</option>
+          <option value="pro">Plano Pro</option>
+        </select>
+        <select id="edit-status">
+          <option value="active">Ativa</option>
+          <option value="trialing">Em teste</option>
+          <option value="canceled">Cancelada</option>
+          <option value="past_due">Pagamento atrasado</option>
+          <option value="paused">Pausada</option>
+          <option value="none">Sem assinatura (remover)</option>
+        </select>
+        <button type="button" class="btn small" id="edit-sub-save">Salvar assinatura</button>
+      </div>
+      <p class="hint">Muda só o acesso no app. Não cancela nem altera a cobrança na Cakto, e não mexe nos créditos.</p>
+    </div>
+
+    <div class="sec danger-zone">
+      <h3 style="color:#b42318">Excluir cadastro por completo</h3>
+      <p class="hint" style="margin:0 0 8px">Apaga a conta, séries, vídeos, créditos e assinatura. Não tem volta. Digite o e-mail para confirmar.</p>
+      <div class="row">
+        <input type="text" id="edit-del-email" class="grow" autocomplete="off" placeholder="Digite o e-mail da conta" />
+        <button type="button" class="btn danger small" id="edit-delete" disabled>Excluir</button>
+      </div>
+    </div>
+
+    <div class="msg" id="edit-msg"></div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -300,7 +385,7 @@
 
   function renderUsers() {
     var rows = filteredUsers();
-    if (!rows.length) { document.getElementById('u-body').innerHTML = '<tr><td colspan="10" class="empty">Nenhum usuário encontrado.</td></tr>'; return; }
+    if (!rows.length) { document.getElementById('u-body').innerHTML = '<tr><td colspan="11" class="empty">Nenhum usuário encontrado.</td></tr>'; return; }
     document.getElementById('u-body').innerHTML = rows.map(function (u) {
       var sub = '<span class="pill">Sem assinatura</span>';
       if (u.subscription) {
@@ -310,7 +395,7 @@
       }
       return '<tr><td>' + esc(u.email) + '</td><td class="dim">' + esc(u.provider) + '</td><td>' + waCell(u) + '</td><td>' + esc(u.credits) + '</td><td>' + sub +
         '</td><td>' + esc(u.seriesCount) + '</td><td>' + esc(u.videosReady) + '/' + esc(u.videosTotal) + '</td><td class="dim">' + esc(originText(u.attribution)) + '</td><td class="dim">' + esc(fmtFull(u.createdAt)) +
-        '</td><td class="dim">' + esc(fmtDate(u.lastSignInAt)) + '</td></tr>';
+        '</td><td class="dim">' + esc(fmtDate(u.lastSignInAt)) + '</td><td><button type="button" class="btn ghost small" data-edit="' + esc(u.id) + '">Editar</button></td></tr>';
     }).join('');
   }
 
@@ -465,6 +550,125 @@
     ['metricas', 'usuarios', 'rastreamento', 'apis'].forEach(function (v) { document.getElementById('view-' + v).hidden = v !== b.dataset.view; });
     if (b.dataset.view === 'apis' && !providersLoaded) loadProviders();
   });
+
+  // ===================== EDIÇÃO DE CADASTRO =====================
+  var editingId = null;
+  function byId(id) { return document.getElementById(id); }
+  function editUser() {
+    return (data && data.users || []).filter(function (u) { return u.id === editingId; })[0] || null;
+  }
+  function editMsg(text, ok) {
+    var m = byId('edit-msg');
+    m.className = 'msg ' + (text ? (ok ? 'ok' : 'err') : '');
+    m.textContent = text || '';
+  }
+  function fillEditModal() {
+    var u = editUser();
+    if (!u) { byId('edit-back').hidden = true; return; }
+    byId('edit-who').textContent = u.email + (u.name ? ' — ' + u.name : '');
+    byId('edit-credits').textContent = u.credits;
+    byId('edit-email').value = u.email || '';
+    byId('edit-plan').value = u.subscription ? u.subscription.planId : 'inicial';
+    byId('edit-status').value = u.subscription ? u.subscription.status : 'none';
+    // A conta admin não pode trocar e-mail nem ser excluída por aqui (o servidor também bloqueia).
+    var isMe = !!(session && session.user && session.user.id === u.id);
+    byId('edit-email').disabled = isMe;
+    byId('edit-email-save').disabled = isMe;
+    byId('edit-del-email').disabled = isMe;
+    if (isMe) byId('edit-delete').disabled = true;
+  }
+  function openEdit(id) {
+    editingId = id;
+    byId('edit-amount').value = '';
+    byId('edit-note').value = '';
+    byId('edit-del-email').value = '';
+    byId('edit-delete').disabled = true;
+    editMsg('');
+    fillEditModal();
+    byId('edit-back').hidden = false;
+  }
+  function closeEdit() { byId('edit-back').hidden = true; editingId = null; }
+
+  async function adminAction(payload) {
+    var sess = await getCurrentSession();
+    if (!sess) { window.location.href = '/admin-login.html'; return null; }
+    var res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sess.access_token },
+      body: JSON.stringify(Object.assign({ userId: editingId }, payload)),
+    });
+    var body = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(body.error || 'Não foi possível concluir (' + res.status + ').');
+    return body;
+  }
+  async function runEdit(btn, payload, okText) {
+    btn.disabled = true;
+    editMsg('');
+    try {
+      await adminAction(payload);
+      await load();
+      fillEditModal();
+      editMsg(okText, true);
+    } catch (err) {
+      editMsg(err.message, false);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  byId('u-body').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-edit]');
+    if (b) openEdit(b.getAttribute('data-edit'));
+  });
+  byId('edit-close').addEventListener('click', closeEdit);
+  byId('edit-back').addEventListener('click', function (e) { if (e.target === byId('edit-back')) closeEdit(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !byId('edit-back').hidden) closeEdit(); });
+
+  function creditAmount() {
+    var n = parseInt(byId('edit-amount').value, 10);
+    if (!n || n < 1) { editMsg('Informe uma quantidade de créditos (1 ou mais).', false); return null; }
+    return n;
+  }
+  byId('edit-add').addEventListener('click', function () {
+    var n = creditAmount(); if (!n) return;
+    runEdit(this, { action: 'adjust_credits', amount: n, note: byId('edit-note').value }, n + ' crédito(s) adicionado(s).');
+  });
+  byId('edit-remove').addEventListener('click', function () {
+    var n = creditAmount(); if (!n) return;
+    if (!window.confirm('Remover ' + n + ' crédito(s) de ' + editUser().email + '?')) return;
+    runEdit(this, { action: 'adjust_credits', amount: -n, note: byId('edit-note').value }, n + ' crédito(s) removido(s).');
+  });
+  byId('edit-email-save').addEventListener('click', function () {
+    var email = byId('edit-email').value.trim();
+    var u = editUser();
+    if (!email || email.toLowerCase() === (u.email || '').toLowerCase()) { editMsg('Digite um e-mail diferente do atual.', false); return; }
+    if (!window.confirm('Trocar o e-mail de ' + u.email + ' para ' + email + '?')) return;
+    runEdit(this, { action: 'change_email', email: email }, 'E-mail atualizado.');
+  });
+  byId('edit-sub-save').addEventListener('click', function () {
+    var status = byId('edit-status').value;
+    if (status === 'none' && !window.confirm('Remover a assinatura de ' + editUser().email + '?')) return;
+    runEdit(this, { action: 'set_subscription', status: status, planId: byId('edit-plan').value }, status === 'none' ? 'Assinatura removida.' : 'Assinatura atualizada.');
+  });
+  byId('edit-del-email').addEventListener('input', function () {
+    var u = editUser();
+    byId('edit-delete').disabled = !u || this.value.trim().toLowerCase() !== (u.email || '').toLowerCase();
+  });
+  byId('edit-delete').addEventListener('click', async function () {
+    var u = editUser();
+    if (!u || !window.confirm('EXCLUIR de vez o cadastro ' + u.email + '? Não tem como desfazer.')) return;
+    this.disabled = true;
+    editMsg('');
+    try {
+      await adminAction({ action: 'delete_user', confirmEmail: byId('edit-del-email').value });
+      closeEdit();
+      await load();
+    } catch (err) {
+      editMsg(err.message, false);
+      this.disabled = false;
+    }
+  });
+
   document.getElementById('btn-refresh').addEventListener('click', load);
   document.getElementById('btn-refresh-t').addEventListener('click', load);
   document.getElementById('u-search').addEventListener('input', renderUsers);
