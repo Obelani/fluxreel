@@ -950,7 +950,7 @@ e.head.appendChild(js)})(window,document,'sentinel','https://track.fluxreel.app/
       if (v.status === 'ready' && v.video_url) {
         preview = '<div class="preview-wrap"><video src="' + v.video_url + '" controls></video></div>';
       } else if (v.status === 'failed') {
-        preview = '<div class="preview-wrap placeholder"><div class="error-msg">' + (v.error_message || 'Erro desconhecido') + '</div></div>';
+        preview = '<div class="preview-wrap placeholder"><div class="error-msg">' + 'Não foi possível gerar o vídeo. Tente novamente.' + '</div></div>';
       } else {
         preview = '<div class="preview-wrap placeholder" style="color:var(--text-faint);font-size:12px;">Gerando…</div>';
       }
@@ -1353,7 +1353,7 @@ e.head.appendChild(js)})(window,document,'sentinel','https://track.fluxreel.app/
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'videos', filter: 'id=eq.' + videoId }, function (payload) {
         var video = payload.new;
         if (video.status === 'ready') showGenerationReady(video.video_url);
-        else if (video.status === 'failed') showGenerationFailed(video.error_message);
+        else if (video.status === 'failed') showGenerationFailed('Não foi possível gerar o vídeo. Tente novamente.');
         else showGenerationProgress(video.status);
       })
       .subscribe();

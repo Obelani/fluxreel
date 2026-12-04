@@ -1,3 +1,4 @@
+const { redact } = require('./secrets');
 const { verifyQstashRequest } = require('./qstash');
 
 function readRawBody(req) {
@@ -27,13 +28,13 @@ async function readVerifiedQstashPayload(req) {
 // de devolver, pra não devolver duas vezes se por algum motivo essa função
 // for chamada mais de uma vez pro mesmo vídeo.
 async function markVideoFailed(supabase, videoId, message) {
-  console.error('[pipeline] video', videoId, 'falhou:', message);
+  console.error('[pipeline] video', videoId, 'falhou:', redact(message));
 
   const { data: video } = await supabase.from('videos').select('user_id, status').eq('id', videoId).maybeSingle();
 
   await supabase
     .from('videos')
-    .update({ status: 'failed', error_message: String(message).slice(0, 2000), updated_at: new Date().toISOString() })
+    .update({ status: 'failed', error_message: 'Não foi possível gerar o vídeo. Tente novamente.', updated_at: new Date().toISOString() })
     .eq('id', videoId);
 
   if (video && video.status !== 'failed') {

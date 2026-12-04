@@ -1,11 +1,13 @@
 // Narração via ElevenLabs — usado por api/pipeline/narration.js na geração
 // inicial, e por api/pipeline/captions.js quando precisa regenerar a
 // narração mais curta (ver validação de duração real lá).
+const { secret } = require('./secrets');
+
 async function generateNarrationAudio(voiceId, text) {
   const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId, {
     method: 'POST',
     headers: {
-      'xi-api-key': process.env.ELEVENLABS_API_KEY,
+      'xi-api-key': secret('ELEVENLABS_API_KEY'),
       'Content-Type': 'application/json',
       Accept: 'audio/mpeg',
     },

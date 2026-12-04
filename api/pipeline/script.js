@@ -1,3 +1,4 @@
+const { secret } = require('../_lib/secrets');
 const Anthropic = require('@anthropic-ai/sdk');
 const { getSupabaseAdmin } = require('../_lib/supabaseAdmin');
 const { readVerifiedQstashPayload, markVideoFailed } = require('../_lib/pipelineStage');
@@ -152,7 +153,7 @@ module.exports = async (req, res) => {
     );
     const prompt = promptParts.join(' ');
 
-    const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const anthropic = new Anthropic({ apiKey: secret('ANTHROPIC_API_KEY') });
 
     async function callClaudeForScript(messages) {
       const claudeResponse = await anthropic.messages.create({

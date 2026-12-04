@@ -1,3 +1,4 @@
+const { secret } = require('./secrets');
 const { Client, Receiver } = require('@upstash/qstash');
 
 let _client = null;
@@ -6,7 +7,7 @@ function getQstashClient() {
   if (!process.env.QSTASH_TOKEN) {
     throw new Error('QSTASH_TOKEN precisa estar configurado nas variáveis de ambiente.');
   }
-  _client = new Client({ token: process.env.QSTASH_TOKEN });
+  _client = new Client({ token: secret('QSTASH_TOKEN') });
   return _client;
 }
 
@@ -30,8 +31,8 @@ async function publishNextStep(pathFromRoot, payload, options) {
 // qualquer um que descobriu a URL) antes de processar qualquer coisa.
 async function verifyQstashRequest(req, rawBody) {
   const receiver = new Receiver({
-    currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY,
-    nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
+    currentSigningKey: secret('QSTASH_CURRENT_SIGNING_KEY'),
+    nextSigningKey: secret('QSTASH_NEXT_SIGNING_KEY'),
   });
   const signature = req.headers['upstash-signature'];
   if (!signature) return false;

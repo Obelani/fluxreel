@@ -1634,7 +1634,7 @@ e.head.appendChild(js)})(window,document,'sentinel','https://track.fluxreel.app/
           if (video.status === 'ready') {
             showGenerationReady(video.video_url);
           } else if (video.status === 'failed') {
-            showGenerationFailed(video.error_message);
+            showGenerationFailed('Não foi possível gerar o vídeo. Tente novamente.');
           } else {
             showGenerationProgress(video.status);
           }

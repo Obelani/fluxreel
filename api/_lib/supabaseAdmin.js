@@ -1,3 +1,4 @@
+const { secret } = require('./secrets');
 const { createClient } = require('@supabase/supabase-js');
 
 let _client = null;
@@ -9,7 +10,7 @@ function getSupabaseAdmin() {
   if (_client) return _client;
 
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = secret('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) {
     throw new Error('SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY precisam estar configurados nas variáveis de ambiente da Vercel.');
   }

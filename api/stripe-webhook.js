@@ -1,3 +1,4 @@
+const { secret, redact } = require('./_lib/secrets');
 const Stripe = require('stripe');
 const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
 const { getCreditsForCycle } = require('./_lib/plans');
@@ -23,7 +24,7 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const stripe = new Stripe(secret('STRIPE_SECRET_KEY'));
   const rawBody = await readRawBody(req);
 
   let event;
@@ -31,7 +32,7 @@ module.exports = async (req, res) => {
     event = stripe.webhooks.constructEvent(
       rawBody,
       req.headers['stripe-signature'],
-      process.env.STRIPE_WEBHOOK_SECRET
+      secret('STRIPE_WEBHOOK_SECRET')
     );
   } catch (err) {
     console.error('[stripe-webhook] Assinatura inválida:', err.message);
@@ -113,7 +114,7 @@ module.exports = async (req, res) => {
     await supabase.rpc('finish_webhook_event', {
       p_stripe_event_id: event.id,
       p_status: 'failed',
-      p_error: String(err.message || err).slice(0, 2000),
+      p_error: redact(err.message || err).slice(0, 2000),
     });
     // Erro real (não de negócio) — 500 faz a Stripe reentregar depois.
     res.status(500).send('Erro interno processando o evento');

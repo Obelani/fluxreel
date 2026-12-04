@@ -1,3 +1,4 @@
+const { secret } = require('../_lib/secrets');
 const Anthropic = require('@anthropic-ai/sdk');
 const { getSupabaseAdmin } = require('../_lib/supabaseAdmin');
 const { readVerifiedQstashPayload, markVideoFailed } = require('../_lib/pipelineStage');
@@ -52,7 +53,7 @@ async function rewriteNarrationShorter(scriptData, actualSeconds, targetSeconds)
     'Cenas originais: ' + scenesSummary,
   ].join(' ');
 
-  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  const anthropic = new Anthropic({ apiKey: secret('ANTHROPIC_API_KEY') });
   const response = await anthropic.messages.create({
     model: 'claude-sonnet-5',
     max_tokens: 2048,

@@ -1,3 +1,4 @@
+const { redact } = require('./_lib/secrets');
 const { getAuthenticatedUser } = require('./_lib/auth');
 const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
 const { handleUserAction } = require('./_lib/adminUserActions');
@@ -77,7 +78,7 @@ async function elevenLabsBalance() {
       plan: j.tier || null,
     });
   } catch (err) {
-    return Object.assign(base, { ok: false, reason: 'Falha ao consultar: ' + (err.name === 'AbortError' ? 'tempo esgotado' : err.message) });
+    return Object.assign(base, { ok: false, reason: 'Falha ao consultar: ' + (err.name === 'AbortError' ? 'tempo esgotado' : redact(err.message)) });
   }
 }
 
@@ -99,7 +100,7 @@ async function falBalance() {
     if (!c || c.current_balance == null) return Object.assign(base, { ok: false, reason: 'Resposta sem o campo de saldo.' });
     return Object.assign(base, { ok: true, unit: 'saldo', balance: Number(c.current_balance), currency: c.currency || 'USD' });
   } catch (err) {
-    return Object.assign(base, { ok: false, reason: 'Falha ao consultar: ' + (err.name === 'AbortError' ? 'tempo esgotado' : err.message) });
+    return Object.assign(base, { ok: false, reason: 'Falha ao consultar: ' + (err.name === 'AbortError' ? 'tempo esgotado' : redact(err.message)) });
   }
 }
 
@@ -300,6 +301,6 @@ module.exports = async (req, res) => {
     });
   } catch (err) {
     console.error('[admin] Falha inesperada:', err);
-    res.status(500).json({ error: 'Falha inesperada no servidor: ' + err.message });
+    res.status(500).json({ error: 'Falha inesperada no servidor: ' + redact(err.message) });
   }
 };

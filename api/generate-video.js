@@ -1,3 +1,4 @@
+const { redact } = require('./_lib/secrets');
 const { getAuthenticatedUser } = require('./_lib/auth');
 const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
 const { publishNextStep } = require('./_lib/qstash');
@@ -82,6 +83,7 @@ module.exports = async (req, res) => {
     }
   } catch (err) {
     console.error('[generate-video] Falha inesperada:', err);
-    res.status(500).json({ error: 'Falha inesperada no servidor: ' + err.message });
+    console.error('[generate-video]', redact(err));
+    res.status(500).json({ error: 'Falha inesperada no servidor. Tente novamente.' });
   }
 };

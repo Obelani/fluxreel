@@ -1,3 +1,4 @@
+const { secret } = require('../_lib/secrets');
 const { getSupabaseAdmin } = require('../_lib/supabaseAdmin');
 const { readVerifiedQstashPayload, markVideoFailed } = require('../_lib/pipelineStage');
 const { publishNextStep } = require('../_lib/qstash');
@@ -23,7 +24,7 @@ async function generateImage(prompt, seed) {
   const res = await fetch('https://fal.run/fal-ai/z-image/turbo', {
     method: 'POST',
     headers: {
-      Authorization: 'Key ' + process.env.FAL_KEY,
+      Authorization: 'Key ' + secret('FAL_KEY'),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({

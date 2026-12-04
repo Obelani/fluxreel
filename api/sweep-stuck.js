@@ -1,3 +1,4 @@
+const { redact } = require('./_lib/secrets');
 const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
 const { markVideoFailed } = require('./_lib/pipelineStage');
 
@@ -38,6 +39,7 @@ module.exports = async (req, res) => {
     res.status(200).json({ ok: true, failed: (stuck || []).length });
   } catch (err) {
     console.error('[sweep-stuck] Falha:', err);
-    res.status(500).json({ error: err.message });
+    console.error('[sweep-stuck]', redact(err));
+    res.status(500).json({ error: 'Falha inesperada no servidor. Tente novamente.' });
   }
 };

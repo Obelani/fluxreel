@@ -1,3 +1,4 @@
+const { redact } = require('./_lib/secrets');
 const { getAuthenticatedUser } = require('./_lib/auth');
 const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
 
@@ -49,13 +50,15 @@ module.exports = async (req, res) => {
 
     if (error) {
       console.error('[create-series] Erro ao salvar série:', error);
-      res.status(500).json({ error: 'Não foi possível salvar a série: ' + error.message });
+      console.error('[create-series]', redact(error));
+      res.status(500).json({ error: 'Falha inesperada no servidor. Tente novamente.' });
       return;
     }
 
     res.status(200).json({ series_id: data.id });
   } catch (err) {
     console.error('[create-series] Falha inesperada:', err);
-    res.status(500).json({ error: 'Falha inesperada no servidor: ' + err.message });
+    console.error('[create-series]', redact(err));
+    res.status(500).json({ error: 'Falha inesperada no servidor. Tente novamente.' });
   }
 };

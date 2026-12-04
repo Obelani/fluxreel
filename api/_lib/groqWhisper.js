@@ -1,3 +1,4 @@
+const { secret } = require('./secrets');
 // Transcrição com timestamp por palavra via Groq Whisper — usado por
 // api/pipeline/captions.js na transcrição inicial e na re-transcrição
 // depois de uma narração regenerada mais curta (ver validação de duração
@@ -16,7 +17,7 @@ async function transcribeWithWordTimestamps(audioUrl) {
 
   const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + process.env.GROQ_API_KEY },
+    headers: { Authorization: 'Bearer ' + secret('GROQ_API_KEY') },
     body: form,
   });
   if (!res.ok) {

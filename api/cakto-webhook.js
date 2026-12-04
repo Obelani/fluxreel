@@ -1,3 +1,4 @@
+const { redact } = require('./_lib/secrets');
 const crypto = require('crypto');
 const Stripe = require('stripe');
 const { getSupabaseAdmin } = require('./_lib/supabaseAdmin');
@@ -107,7 +108,7 @@ module.exports = async (req, res) => {
     await supabase.rpc('finish_webhook_event', {
       p_stripe_event_id: eventKey,
       p_status: 'failed',
-      p_error: String(err.message || err).slice(0, 2000),
+      p_error: redact(err.message || err).slice(0, 2000),
     });
     // A Cakto NÃO reenvia sozinha em resposta não-2xx: o evento fica como
     // falha no histórico dela e se reprocessa pelo "Reenviar evento".
