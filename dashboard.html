@@ -948,7 +948,7 @@ e.head.appendChild(js)})(window,document,'sentinel','https://track.fluxreel.app/
     list.innerHTML = rows.map(function (v) {
       var preview;
       if (v.status === 'ready' && v.video_url) {
-        preview = '<div class="preview-wrap"><video src="' + v.video_url + '" controls></video></div>';
+        preview = '<div class="preview-wrap"><video src="' + namedVideoUrl(v.video_url, videoTitle(v)) + '" controls></video></div>';
       } else if (v.status === 'failed') {
         preview = '<div class="preview-wrap placeholder"><div class="error-msg">' + 'Não foi possível gerar o vídeo. Tente novamente.' + '</div></div>';
       } else {
@@ -956,7 +956,7 @@ e.head.appendChild(js)})(window,document,'sentinel','https://track.fluxreel.app/
       }
       var footer = '';
       if (v.status === 'ready' && v.video_url) {
-        footer = '<button type="button" class="btn btn-outline btn-sm" data-download="' + v.video_url + '" data-filename="' + videoTitle(v).replace(/"/g, '') + '.mp4">Baixar ⬇</button>';
+        footer = '<button type="button" class="btn btn-outline btn-sm" data-download="' + namedVideoUrl(v.video_url, videoTitle(v)) + '" data-filename="' + videoFileName(videoTitle(v)) + '">Baixar ⬇</button>';
       } else if (v.status === 'failed') {
         footer = '<button type="button" class="btn btn-outline btn-sm" data-retry="' + v.series_id + '">Gerar de novo</button>';
       }
@@ -1324,11 +1324,24 @@ e.head.appendChild(js)})(window,document,'sentinel','https://track.fluxreel.app/
     document.getElementById('generation-status-label').textContent = info[0];
     document.getElementById('generation-progress-bar').style.width = info[1] + '%';
   }
-  function showGenerationReady(videoUrl) {
+  // Nome do ficheiro a partir do título do vídeo (sem caracteres que o
+  // sistema não aceita). O ?download= faz o Storage enviar esse nome também
+  // quando se baixa pelo menu do próprio player ou abrindo o link.
+  function videoFileName(title) {
+    var clean = String(title || '').replace(/[\u0000-\u001f\\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80).replace(/[. ]+$/, '');
+    return (clean || 'video-fluxreel') + '.mp4';
+  }
+
+  function namedVideoUrl(url, title) {
+    if (!url) return url;
+    return url + (url.indexOf('?') === -1 ? '?' : '&') + 'download=' + encodeURIComponent(videoFileName(title));
+  }
+
+  function showGenerationReady(videoUrl, title) {
     document.getElementById('generation-progress').hidden = true;
     document.getElementById('generation-ready').hidden = false;
     document.getElementById('generation-failed').hidden = true;
-    document.getElementById('generation-video-player').src = videoUrl;
+    document.getElementById('generation-video-player').src = namedVideoUrl(videoUrl, title);
   }
   function showGenerationFailed(message) {
     document.getElementById('generation-progress').hidden = true;
@@ -1352,7 +1365,7 @@ e.head.appendChild(js)})(window,document,'sentinel','https://track.fluxreel.app/
       .channel('video-' + videoId)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'videos', filter: 'id=eq.' + videoId }, function (payload) {
         var video = payload.new;
-        if (video.status === 'ready') showGenerationReady(video.video_url);
+        if (video.status === 'ready') showGenerationReady(video.video_url, video.script && video.script.title);
         else if (video.status === 'failed') showGenerationFailed('Não foi possível gerar o vídeo. Tente novamente.');
         else showGenerationProgress(video.status);
       })
